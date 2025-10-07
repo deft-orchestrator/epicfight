@@ -55,6 +55,7 @@ import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
 import yesman.epicfight.api.animation.AnimationManager.AnimationRegistryEvent;
 import yesman.epicfight.api.animation.AnimationVariables;
 import yesman.epicfight.api.animation.AnimationVariables.IndependentAnimationVariableKey;
+import yesman.epicfight.gameasset.animation.AnimationRegistry;
 import yesman.epicfight.api.animation.Joint;
 import yesman.epicfight.api.animation.JointTransform;
 import yesman.epicfight.api.animation.Keyframe;
@@ -140,17 +141,19 @@ import yesman.epicfight.world.entity.ai.attribute.EpicFightAttributes;
 
 @Mod.EventBusSubscriber(modid = EpicFightMod.MODID, bus = Bus.MOD)
 public class Animations {
+	private static final AnimationRegistry ANIMATION_REGISTRY = new AnimationRegistry();
+
 	public static DirectStaticAnimation EMPTY_ANIMATION = new DirectStaticAnimation() {
 		@Override
 		public void loadAnimation() {
 		}
-		
+
 		@Override
 		public AnimationClip getAnimationClip() {
 			return AnimationClip.EMPTY_CLIP;
 		}
 	};
-	
+
 	public static AnimationAccessor<StaticAnimation> BIPED_IDLE;
 	public static AnimationAccessor<MovementAnimation> BIPED_WALK;
 	public static AnimationAccessor<MovementAnimation> BIPED_RUN;
@@ -492,31 +495,13 @@ public class Animations {
 	
 	@SubscribeEvent
 	public static void registerAnimations(AnimationRegistryEvent event) {
+		ANIMATION_REGISTRY.discoverAnimationModules();
 		event.newBuilder(EpicFightMod.MODID, Animations::build);
 	}
 	
 	public static void build(AnimationBuilder builder) {
-		BIPED_IDLE = builder.nextAccessor("biped/living/idle", (accessor) -> new StaticAnimation(true, accessor, Armatures.BIPED));
-		BIPED_WALK = builder.nextAccessor("biped/living/walk", (accessor) -> new MovementAnimation(true, accessor, Armatures.BIPED));
-		BIPED_FLYING = builder.nextAccessor("biped/living/fly", (accessor) -> new StaticAnimation(true, accessor, Armatures.BIPED));
-		BIPED_CREATIVE_IDLE = builder.nextAccessor("biped/living/creative_idle", (accessor) -> new StaticAnimation(true, accessor, Armatures.BIPED));
-		BIPED_CREATIVE_FLYING = builder.nextAccessor("biped/living/creative_fly", (accessor) ->
-			new SelectiveAnimation((entitypatch) -> {
-					Vec3 view = entitypatch.getOriginal().getViewVector(1.0F);
-					Vec3 move = entitypatch.getOriginal().getDeltaMovement();
-	
-					double dot = view.dot(move);
-	
-					return dot < 0.0D ? 1 : 0;
-				},
-				accessor,
-				new DirectStaticAnimation(EpicFightSharedConstants.GENERAL_ANIMATION_TRANSITION_TIME, true, ResourceLocation.fromNamespaceAndPath(EpicFightMod.MODID, "biped/living/creative_fly_forward"), Armatures.BIPED)
-					.addProperty(StaticAnimationProperty.POSE_MODIFIER, Animations.ReusableSources.FLYING_CORRECTION),
-				new DirectStaticAnimation(EpicFightSharedConstants.GENERAL_ANIMATION_TRANSITION_TIME, true, ResourceLocation.fromNamespaceAndPath(EpicFightMod.MODID, "biped/living/creative_fly_backward"), Armatures.BIPED)
-					.addProperty(StaticAnimationProperty.POSE_MODIFIER, Animations.ReusableSources.FLYING_CORRECTION2)
-			)
-		);
-		
+		ANIMATION_REGISTRY.registerAnimations(builder);
+
 		BIPED_HOLD_CROSSBOW = builder.nextAccessor("biped/living/hold_crossbow", (accessor) -> new StaticAnimation(true, accessor, Armatures.BIPED));
 		BIPED_HOLD_MAP_TWOHAND = builder.nextAccessor("biped/living/hold_map_twohand", (accessor) ->
 			new StaticAnimation(true, accessor, Armatures.BIPED)
